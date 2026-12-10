@@ -4,13 +4,13 @@
 
 class Rook : public Piece {
 public:
-    friend class Board;
     // Constructor for Rook
     Rook(Team t, int r, int c) : Piece(t, r, c){}
 
     //valid_move function override
     bool valid_move(int p, int q , Board& b) const override;
-
+    bool capture(int p , int q , Board& b)const override;
+    void movePiece( int p , int q , Board& b) override;
     //Destructor Override
     ~Rook () override;
     

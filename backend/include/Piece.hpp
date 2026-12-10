@@ -19,6 +19,8 @@ public:
 
     virtual ~Piece() { std::cout << "Piece destroyed\n"; }
     virtual bool valid_move(int p, int q , Board& b) const = 0;
+    virtual bool capture(int p , int q , Board& b) const = 0;
+    virtual void movePiece(int p , int q , Board& b) = 0;
     
     // Getter Functions for Board Class 
 

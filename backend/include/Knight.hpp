@@ -1,6 +1,7 @@
 #pragma once
 #include "Types.hpp"
 #include "Piece.hpp"
+#include "Board.hpp"
 #include <iostream>
 
 class Knight : public Piece {
@@ -11,8 +12,8 @@ public:
 
     // Virtual Overrides
     ~Knight() override;
-    bool valid_move(int p, int q) const override;
-    
+    bool valid_move(int p, int q, Board& b) const override;
+    bool capture(int p , int q , Board& b)const override; 
     // Getter Functions for Board Class 
     Role getRole() const override;
 };

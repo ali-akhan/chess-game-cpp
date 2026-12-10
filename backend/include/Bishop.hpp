@@ -11,6 +11,7 @@ public:
     // Virtual Overrides
     ~Bishop() override;
     bool valid_move(int p, int q, Board& b) const override;
+    bool capture(int p , int q , Board& b)const override; 
     
     // Getter Functions for Board Class 
     Role getRole() const override;

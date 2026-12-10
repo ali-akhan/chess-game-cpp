@@ -6,6 +6,13 @@
     
     bool Queen::valid_move(int p, int q, Board& b) const{
         bool status = false;
+    // MAIN IF Statement (CHECK FOR EMPTY BOX)
+    if ((*b.board[p][q]).getTeam()==this->getTeam()){
+        return status;                                  // Return false if Same 
+                                                        // Team Piece on the block (p,q) 
+    }                                                   
+    else{                               
+                                                        // Else Check Path Clearance and Bounds
     if ((p<8 && q<8) && ((p>=0) && (q>=0))){
             // (MOTION OF BISHOP)                   (XOR)                              (MOTION OF ROOK)
         if (((p+q)== (row+col) ^ (p-q)==(row-col)) ^ (((p==row) && (q!=col)) ^ ((p!=row) && (q==col)))){
@@ -106,7 +113,17 @@
         }
         return status;
     }
-    
+}
+
+bool Rook::capture(int p , int q , Board& b)const {
+    if((*b.board[p][q]).getTeam()!=this->getTeam()){
+        b.board[p][q]=nullptr;
+        return true;
+    }
+    else{
+        return false;
+    }
+}
     //Destructor 
     Queen::~Queen(){std::cout <<"\nQueen Destroyed";}
 
