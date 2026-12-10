@@ -1,0 +1,20 @@
+#pragma once
+#include "Piece.hpp"
+#include "Types.hpp"
+
+class Rook : public Piece {
+public:
+    friend class Board;
+    // Constructor for Rook
+    Rook(Team t, int r, int c) : Piece(t, r, c){}
+
+    //valid_move function override
+    bool valid_move(int p, int q , Board& b) const override;
+
+    //Destructor Override
+    ~Rook () override;
+    
+    // Getter Functions for Board Class 
+    Role getRole() const override;
+
+};
