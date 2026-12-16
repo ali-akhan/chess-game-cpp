@@ -1,19 +1,21 @@
 #include "Knight.hpp"
-#include "Board.hpp"
 #include <iostream>
 #include <cstdlib>
 
-// Virtual Override Definitions
-    
+
+//-------------->   Valid Move Logic  <--------------//    
     bool Knight::valid_move(int p, int q, Board& b) const{
-        bool status = false;
+    bool status = false;
     // MAIN IF Statement (CHECK FOR EMPTY BOX)
-    if ((*b.board[p][q]).getTeam()==this->getTeam()){
-        return status;                                  // Return false if Same 
+    if(b.board[p][q] != nullptr){
+        if ((*b.board[p][q]).getTeam()==this->getTeam()){
+        return status;
+    }
+                                                        // Return false if Same 
                                                         // Team Piece on the block (p,q) 
     }                                                   
     else{                               
-                                                        // Else Check Path Clearance and Bounds
+                                                    // Check Bounds
     if ((p<8 && q<8) && ((p>=0) && (q>=0))){
         int dr = std::abs(p - row);
         int dc = std::abs(q - col);
@@ -25,15 +27,17 @@
     }
 }
 
-bool Knight::capture(int p , int q , Board& b)const{
-     if((*b.board[p][q]).getTeam()!=this->getTeam()){
-        b.board[p][q]=nullptr;
-        return true;
-    }
-    else{
-        return false;
+void Knight::movePiece( int p , int q , Board& b){
+    if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
+    int i = this->row;
+    int j = this->col;
+    b.board[i][j]=nullptr;
+    b.board[p][q]=this;            
+    this->row=p;
+    this->col=q;
     }
 }
+
     //Destructor 
     Knight::~Knight(){std::cout <<"\nKnight Destroyed";}
 

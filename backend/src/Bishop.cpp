@@ -76,15 +76,18 @@
     }
 }
 
-bool Bishop::capture(int p , int q , Board& b)const{
-     if((*b.board[p][q]).getTeam()!=this->getTeam()){
-        b.board[p][q]=nullptr;
-        return true;
-    }
-    else{
-        return false;
+void Bishop::movePiece( int p , int q , Board& b){
+    if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
+    int i = this->row;
+    int j = this->col;
+    b.board[i][j]=nullptr;
+    b.board[p][q]=this;            
+    this->row=p;
+    this->col=q;
     }
 }
+
+
     //Destructor 
     Bishop::~Bishop() {std::cout <<"\nBishop Destroyed";}
 
