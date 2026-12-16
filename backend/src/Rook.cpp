@@ -1,9 +1,9 @@
 #include "Rook.hpp"
-#include "Board.hpp"
 
 // Virtual Override Definitions
 
-//Valid Move Logic
+//-------------->   Valid Move Logic   <--------------//
+
 bool Rook::valid_move(int p , int q , Board& b) const{
     bool status = false;
     
@@ -18,7 +18,34 @@ bool Rook::valid_move(int p , int q , Board& b) const{
               // Forward Motion        // Upward Motion
         if (((p==row) && (q!=col)) ^ ((p!=row) && (q==col))){
 
-            // Rook path clearance (destination p,q is NOT checked here)
+            status= true;
+        }
+    
+    }
+    return status;
+
+    }
+    
+}
+
+void Rook::movePiece( int p , int q , Board& b){
+    if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
+    int i = this->row;
+    int j = this->col;
+    b.board[i][j]=nullptr;
+    b.board[p][q]=this;            
+    this->row=p;
+    this->col=q;
+    }
+};
+
+
+//-------------->   Path Clearance  <--------------//
+
+bool Rook::pathClear(int p , int q , Board& b) const {
+
+    bool status = false;
+    // Rook path clearance (destination p,q is NOT checked here)
 
             int i = this->row;
             int j = this->col;
@@ -43,42 +70,15 @@ bool Rook::valid_move(int p , int q , Board& b) const{
                     if (b.board[i][c] != nullptr) return status;
                 status = true;
             }
-            return status;
-        }
-    
+        return status;  
     }
-    return status;
 
-    }
-    
-}
-
-bool Rook::capture(int p , int q , Board& b)const {
-    if((*b.board[p][q]).getTeam()!=this->getTeam()){
-        return true;
-    }
-    else{
-        return false;
-    }
-}
-
-void Rook::movePiece( int p , int q , Board& b){
-    if ((valid_move(p,q,b))){
-    int i = this->row;
-    int j = this->col;
-    b.board[i][j]=nullptr;
-    b.board[p][q]=this;            
-    this->row=p;
-    this->col=q;
-    }
-};
-
-// Get Role Getter Definition
+//-------------->   Role Getter  <--------------//
 
 Role Rook::getRole() const{
     return Role::Rook;
 }
 
-// Rook Destructor Definition
+//-------------->   Rook Destructor  <--------------//
 
 Rook::~Rook() { std::cout << "Rook destroyed\n"; }
