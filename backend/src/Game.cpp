@@ -39,13 +39,14 @@ bool Game::makeMove(int fr, int fc, int tr, int tc) {
     if (fr < 0 || fr > 7 || fc < 0 || fc > 7) return false;
     if (tr < 0 || tr > 7 || tc < 0 || tc > 7) return false;
 
+    if (fr == tr && fc == tc) return false;  // not a move
+
     Piece* mover = board.board[fr][fc];
     if (mover == nullptr || mover->getTeam() != turn) return false;
 
     Piece* victim = board.board[tr][tc];     // grab it before movePiece overwrites the square
 
-    mover->movePiece(tr, tc, board);         // movePiece silently does nothing on an illegal move
-    if (mover->getRow() != tr || mover->getColumn() != tc) return false;
+    if (mover->movePiece(tr, tc, board) == nullptr) return false;   // nullptr = illegal, nothing moved
 
     // The move is on the board now (any captured piece is already off it, so it can't
     // attack anymore). If our own king is attacked, the move is illegal: undo it.

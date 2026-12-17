@@ -24,16 +24,22 @@ bool Rook::valid_move(int p , int q , Board& b) const{
 }
 
 
-void Rook::movePiece( int p , int q , Board& b){
+//-------------->   MovePiece   <--------------//
+
+// Returns the moved piece, or nullptr if the move isn't valid or the path isn't clear
+Piece* Rook::movePiece( int p , int q , Board& b){
+    Piece* result = nullptr;
     if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
-    int i = this->row;
-    int j = this->col;
-    b.board[i][j]=nullptr;
-    b.board[p][q]=this;            
-    this->row=p;
-    this->col=q;
+        int i = this->row;
+        int j = this->col;
+        b.board[i][j]=nullptr;
+        b.board[p][q]=this;
+        this->row=p;
+        this->col=q;
+        result = this;
     }
-};
+    return result;
+}
 
 
 //-------------->   Path Clearance  <--------------//
@@ -41,6 +47,7 @@ void Rook::movePiece( int p , int q , Board& b){
 bool Rook::pathClear(int p , int q , Board& b) const {
 
     bool status = false;
+    if (!((p<8 && q<8) && ((p>=0) && (q>=0)))) return status;    // Out of Bounds
     // Rook path clearance (destination p,q is NOT checked here)
 
             int i = this->row;
@@ -77,4 +84,4 @@ Role Rook::getRole() const{
 
 //-------------->   Rook Destructor  <--------------//
 
-Rook::~Rook() { std::cout << "Rook destroyed\n"; }
+Rook::~Rook() {}

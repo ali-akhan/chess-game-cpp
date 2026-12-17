@@ -1,97 +1,89 @@
 #include "Bishop.hpp"
 #include <iostream>
+#include <cstdlib>
 
-    // Virtual Override Definitions
-    
-    bool Bishop::valid_move(int p, int q,Board& b) const {
-        bool status = false;
-    // MAIN IF Statement (CHECK FOR EMPTY BOX)
-    if ((*b.board[p][q]).getTeam()==this->getTeam()){
-        return status;                                  // Return false if Same 
-                                                        // Team Piece on the block (p,q) 
-    }                                                   
-    else{                               
-                                                        // Else Check Path Clearance and Bounds
+// Virtual Override Definitions
+
+//-------------->   Valid Move Logic   <--------------//
+
+bool Bishop::valid_move(int p , int q , Board& b) const{
+    bool status = false;
     if ((p<8 && q<8) && ((p>=0) && (q>=0))){
-              // Forward Motion        // BACK Motion
-        if ((p+q) == (row+col) ^ (p-q)==(row-col)){
-
-                // Checking Path Clearance
-                int i = this->row;
-                int j = this->col;
-
-                if ((p>i)&&(q>j)){                  // Down-Right
-                    i++;
-                    j++;
-                    while ((i<p)&&(j<q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i++;
-                        j++;
+        // MAIN IF Statement (CHECK FOR EMPTY BOX)
+        if (b.board[p][q] != nullptr){
+                if ((*b.board[p][q]).getTeam()==this->getTeam()){
+                    return status;                                  // Return false if Same
+                                                                    // Team Piece on the block (p,q)
                     }
-                    status = true;
-                }
-                else if ((p>i)&&(q<j)){             // Down-Left
-                    i++;
-                    j--;
-                    while ((i<p)&&(j>q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i++;
-                        j--;
-                    }
-                    status = true;
-                }
-                else if ((p<i)&&(q>j)){             // Up-Right
-                    i--;
-                    j++;
-                    while ((i>p)&&(j<q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i--;
-                        j++;
-                    }
-                    status = true;
-                }
-                else if ((p<i)&&(q<j)){             // Up-Left
-                    i--;
-                    j--;
-                    while ((i>p)&&(j>q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i--;
-                        j--;
-                    }
-                    status = true;
-        
-        }
-
+            }
+        // Diagonal Motion: equal distance in rows and columns, and not the same square
+        if((std::abs(p-row) == std::abs(q-col)) && (p!=row)){
+                status= true;
+            }
     }
-}
     return status;
-    }
+
 }
 
-void Bishop::movePiece( int p , int q , Board& b){
+
+//-------------->   MovePiece   <--------------//
+
+// Returns the moved piece, or nullptr if the move isn't valid or the path isn't clear
+Piece* Bishop::movePiece( int p , int q , Board& b){
+    Piece* result = nullptr;
     if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
-    int i = this->row;
-    int j = this->col;
-    b.board[i][j]=nullptr;
-    b.board[p][q]=this;            
-    this->row=p;
-    this->col=q;
+        int i = this->row;
+        int j = this->col;
+        b.board[i][j]=nullptr;
+        b.board[p][q]=this;
+        this->row=p;
+        this->col=q;
+        result = this;
     }
+    return result;
 }
 
 
-    //Destructor 
-    Bishop::~Bishop() {std::cout <<"\nBishop Destroyed";}
+//-------------->   Path Clearance  <--------------//
 
-    // Getter Functions for Board Class 
-    Role Bishop::getRole() const {
-        return Role::Bishop;
+bool Bishop::pathClear(int p , int q , Board& b) const {
+
+    bool status = false;
+    if (!((p<8 && q<8) && ((p>=0) && (q>=0)))) return status;    // Out of Bounds
+    // Bishop path clearance (destination p,q is NOT checked here)
+
+            int i = this->row;
+            int j = this->col;
+
+            if (p > i && q > j && (p-i) == (q-j)) {                  // Down-Right
+                for (int k = 1; k < p - i; k++)
+                    if (b.board[i+k][j+k] != nullptr) return status;
+                status = true;
+            }
+            else if (p > i && q < j && (p-i) == (j-q)) {             // Down-Left
+                for (int k = 1; k < p - i; k++)
+                    if (b.board[i+k][j-k] != nullptr) return status;
+                status = true;
+            }
+            else if (p < i && q > j && (i-p) == (q-j)) {             // Up-Right
+                for (int k = 1; k < i - p; k++)
+                    if (b.board[i-k][j+k] != nullptr) return status;
+                status = true;
+            }
+            else if (p < i && q < j && (i-p) == (j-q)) {             // Up-Left
+                for (int k = 1; k < i - p; k++)
+                    if (b.board[i-k][j-k] != nullptr) return status;
+                status = true;
+            }
+        return status;
     }
+
+//-------------->   Role Getter  <--------------//
+
+Role Bishop::getRole() const{
+    return Role::Bishop;
+}
+
+//-------------->   Bishop Destructor  <--------------//
+
+Bishop::~Bishop() {}

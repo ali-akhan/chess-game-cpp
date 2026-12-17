@@ -11,6 +11,6 @@ public:
     bool valid_move(int p, int q, Board& b) const override;
     bool pathClear(int p , int q , Board& b) const override;
     bool inCheck(int p , int q , Board& b);   // non-const: briefly moves the king on the board
-    void movePiece (int p , int q , Board& b) override;
+    Piece* movePiece (int p , int q , Board& b) override;
     Role getRole() const override;
 };

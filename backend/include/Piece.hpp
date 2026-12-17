@@ -18,10 +18,10 @@ public:
     // Constructor for Piece
     Piece(Team t, int r, int c) : team(t), row(r), col(c) {}
 
-    virtual ~Piece() { std::cout << "Piece destroyed\n"; }
+    virtual ~Piece() {}
     virtual bool valid_move(int p, int q , Board& b) const = 0;
     virtual bool pathClear(int p , int q , Board& b) const = 0;
-    virtual void movePiece(int p , int q , Board& b) = 0;
+    virtual Piece* movePiece(int p , int q , Board& b) = 0;   // moved piece, or nullptr if the move failed
     
     // Getter Functions for Board Class 
 

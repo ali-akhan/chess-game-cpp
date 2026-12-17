@@ -1,149 +1,110 @@
 #include "Queen.hpp"
 #include <iostream>
+#include <cstdlib>
 
+// Virtual Override Definitions
 
-//-------------->   Valid Move Logic  <--------------//
-    
-    bool Queen::valid_move(int p, int q, Board& b) const{
-        bool status = false;
+//-------------->   Valid Move Logic   <--------------//
+
+bool Queen::valid_move(int p , int q , Board& b) const{
+    bool status = false;
     if ((p<8 && q<8) && ((p>=0) && (q>=0))){
         // MAIN IF Statement (CHECK FOR EMPTY BOX)
         if (b.board[p][q] != nullptr){
                 if ((*b.board[p][q]).getTeam()==this->getTeam()){
-                    return status;                                  // Return false if Same 
-                                                                    // Team Piece on the block (p,q) 
+                    return status;                                  // Return false if Same
+                                                                    // Team Piece on the block (p,q)
                     }
-        }                                                   
-        else{                                                                                 // Else Check Path Clearance and Bounds
-        
-                // (MOTION OF BISHOP)                   (XOR)                              (MOTION OF ROOK)
-            if (((p+q)== (row+col) ^ (p-q)==(row-col)) ^ (((p==row) && (q!=col)) ^ ((p!=row) && (q==col)))){
-                status=true;
-                }
+            }
+        // Rook Motion (exactly one of row / column changes)
+        // OR Bishop Motion (equal distance in rows and columns, and not the same square)
+        if((((p==row) && (q!=col)) ^ ((p!=row) && (q==col))) || ((std::abs(p-row) == std::abs(q-col)) && (p!=row))){
+                status= true;
             }
     }
-  return status;  
+    return status;
+
 }
 
-//-------------->   MovePiece  <--------------//
 
-void Queen::movePiece( int p , int q , Board& b){
+//-------------->   MovePiece   <--------------//
+
+// Returns the moved piece, or nullptr if the move isn't valid or the path isn't clear
+Piece* Queen::movePiece( int p , int q , Board& b){
+    Piece* result = nullptr;
     if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
-    int i = this->row;
-    int j = this->col;
-    b.board[i][j]=nullptr;
-    b.board[p][q]=this;            
-    this->row=p;
-    this->col=q;
+        int i = this->row;
+        int j = this->col;
+        b.board[i][j]=nullptr;
+        b.board[p][q]=this;
+        this->row=p;
+        this->col=q;
+        result = this;
     }
+    return result;
 }
+
 
 //-------------->   Path Clearance  <--------------//
 
 bool Queen::pathClear(int p , int q , Board& b) const {
 
     bool status = false;
-    // Checking Path Clearance
-                int i = this->row;
-                int j = this->col;
+    if (!((p<8 && q<8) && ((p>=0) && (q>=0)))) return status;    // Out of Bounds
+    // Queen path clearance (destination p,q is NOT checked here)
 
-                if ((p>i)&&(q==j)){                 // Down
-                    i++;
-                    while (i<p){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i++;
-                    }
-                    status = true;
-                }
-                else if ((p<i)&&(q==j)){            // Up
-                    i--;
-                    while (i>p){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i--;
-                    }
-                    status = true;
-                }
-                else if ((q>j)&&(p==i)){            // Right
-                    j++;
-                    while (j<q){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        j++;
-                    }
-                    status = true;
-                }
-                else if ((q<j)&&(p==i)){            // Left
-                    j--;
-                    while (j>q){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        j--;
-                    }
-                    status = true;
-                }
-                else if ((p>i)&&(q>j)){             // Down-Right
-                    i++;
-                    j++;
-                    while ((i<p)&&(j<q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i++;
-                        j++;
-                    }
-                    status = true;
-                }
-                else if ((p>i)&&(q<j)){             // Down-Left
-                    i++;
-                    j--;
-                    while ((i<p)&&(j>q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i++;
-                        j--;
-                    }
-                    status = true;
-                }
-                else if ((p<i)&&(q>j)){             // Up-Right
-                    i--;
-                    j++;
-                    while ((i>p)&&(j<q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i--;
-                        j++;
-                    }
-                    status = true;
-                }
-                else if ((p<i)&&(q<j)){             // Up-Left
-                    i--;
-                    j--;
-                    while ((i>p)&&(j>q)){
-                        if(b.board[i][j]!=nullptr){
-                            return status;
-                        }
-                        i--;
-                        j--;
-                    }
-                    status = true;
-                }
-    return status;       
+            int i = this->row;
+            int j = this->col;
+
+            if (p > i && q == j) {                                   // Down
+                for (int r = i + 1; r < p; r++)
+                    if (b.board[r][j] != nullptr) return status;
+                status = true;
+            }
+            else if (p < i && q == j) {                              // Up
+                for (int r = i - 1; r > p; r--)
+                    if (b.board[r][j] != nullptr) return status;
+                status = true;
+            }
+            else if (q > j && p == i) {                              // Right
+                for (int c = j + 1; c < q; c++)
+                    if (b.board[i][c] != nullptr) return status;
+                status = true;
+            }
+            else if (q < j && p == i) {                              // Left
+                for (int c = j - 1; c > q; c--)
+                    if (b.board[i][c] != nullptr) return status;
+                status = true;
+            }
+            else if (p > i && q > j && (p-i) == (q-j)) {             // Down-Right
+                for (int k = 1; k < p - i; k++)
+                    if (b.board[i+k][j+k] != nullptr) return status;
+                status = true;
+            }
+            else if (p > i && q < j && (p-i) == (j-q)) {             // Down-Left
+                for (int k = 1; k < p - i; k++)
+                    if (b.board[i+k][j-k] != nullptr) return status;
+                status = true;
+            }
+            else if (p < i && q > j && (i-p) == (q-j)) {             // Up-Right
+                for (int k = 1; k < i - p; k++)
+                    if (b.board[i-k][j+k] != nullptr) return status;
+                status = true;
+            }
+            else if (p < i && q < j && (i-p) == (j-q)) {             // Up-Left
+                for (int k = 1; k < i - p; k++)
+                    if (b.board[i-k][j-k] != nullptr) return status;
+                status = true;
+            }
+        return status;
     }
-          
-    
-//-------------->   Destructor  <--------------//
-
-    Queen::~Queen(){std::cout <<"\nQueen Destroyed";}
 
 //-------------->   Role Getter  <--------------//
-    Role Queen::getRole() const {
-        return Role::Queen;
-    }
+
+Role Queen::getRole() const{
+    return Role::Queen;
+}
+
+//-------------->   Queen Destructor  <--------------//
+
+Queen::~Queen() {}

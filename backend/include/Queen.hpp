@@ -12,7 +12,7 @@ public:
     // Virtual Overrides
     ~Queen() override;
     bool valid_move(int p, int q, Board& b) const override;
-    void movePiece (int p , int q , Board& b ) override;
+    Piece* movePiece (int p , int q , Board& b ) override;
     bool pathClear(int p , int q , Board& b) const override;
     // Getter Functions for Board Class 
     Role getRole() const override;
