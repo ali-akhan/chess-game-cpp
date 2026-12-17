@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Rook.hpp"
+#include "Knight.hpp"
+#include "Bishop.hpp"
+#include "Queen.hpp"
 
 Game::Game() : turn(Team::White), check(false), state(GameState::Playing) {
     board.setup();       // standard starting position, White to move
@@ -116,7 +120,29 @@ void Game::updateState() {
         state = inCheck ? GameState::Check : GameState::Playing;
 }
 
-bool Game::makeMove(int fr, int fc, int tr, int tc) {
+//-------------->   Promotion   <--------------//
+
+bool Game::isPromotionMove(int fr, int fc, int tr) const {
+    Piece* p = board.getPiece(fr, fc);
+    if (p == nullptr || p->getRole() != Role::Pawn) return false;
+    int lastRow = (p->getTeam() == Team::White) ? 7 : 0;      // White pawns run up to row 7, Black down to row 0
+    return tr == lastRow;
+}
+
+void Game::promotePawn(int r, int c, Role role) {
+    Piece* pawn = board.board[r][c];
+    Team t = pawn->getTeam();
+    delete pawn;                                  // the pawn ceases to exist...
+
+    switch (role) {                               // ...and a new piece takes its square
+        case Role::Rook:   board.board[r][c] = new Rook  (t, r, c); break;
+        case Role::Knight: board.board[r][c] = new Knight(t, r, c); break;
+        case Role::Bishop: board.board[r][c] = new Bishop(t, r, c); break;
+        default:           board.board[r][c] = new Queen (t, r, c); break;   // Queen
+    }
+}
+
+bool Game::makeMove(int fr, int fc, int tr, int tc, Role promotion) {
     if (isGameOver()) return false;       // nothing may be played after mate or stalemate
 
     // Only the side to move may move, and only its own pieces.
@@ -124,10 +150,20 @@ bool Game::makeMove(int fr, int fc, int tr, int tc) {
     Piece* mover = board.board[fr][fc];
     if (mover == nullptr || mover->getTeam() != turn) return false;
 
+    // A pawn reaching the far row must become a Queen, Rook, Bishop or Knight. Reject a bad
+    // choice up front, before anything is played, so a refused move changes nothing.
+    bool promoting = isPromotionMove(fr, fc, tr);
+    if (promoting && promotion != Role::Queen && promotion != Role::Rook &&
+                     promotion != Role::Bishop && promotion != Role::Knight) return false;
+
     Piece* victim = nullptr;
     if (!playIfLegal(fr, fc, tr, tc, victim)) return false;
 
     if (victim != nullptr) captured.push_back(victim);   // Game now owns the captured piece
+
+    // The move is committed. Swap the pawn for the chosen piece BEFORE the state is evaluated,
+    // because the new piece (e.g. a queen) may give check or checkmate.
+    if (promoting) promotePawn(tr, tc, promotion);
 
     turn = (turn == Team::White) ? Team::Black : Team::White;
     updateState();                        // check / checkmate / stalemate for the new side to move

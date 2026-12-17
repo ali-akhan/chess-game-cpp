@@ -49,6 +49,13 @@ private:
     // Recomputes 'check' and 'state' for the side to move (called after every real move).
     void updateState();
 
+    // ---- PROMOTION ----
+
+    // Replaces the pawn standing on (r,c) with a new Queen / Rook / Bishop / Knight of the same
+    // team. Only called when a move is committed, never during trial moves, so there is nothing
+    // to undo.
+    void promotePawn(int r, int c, Role role);
+
 public:
     Game();
     ~Game();
@@ -60,7 +67,15 @@ public:
     // that leaves the mover's own king in check, or if the game is already over.
     // After a successful move the turn passes and the game state is re-evaluated
     // (check / checkmate / stalemate).
-    bool makeMove(int fr, int fc, int tr, int tc);
+    //
+    // 'promotion' is the piece a pawn becomes when this move takes it to the last row
+    // (Queen, Rook, Bishop or Knight; default Queen). It is ignored for every other move.
+    // A promoting move with any other role (Pawn, King) is rejected.
+    bool makeMove(int fr, int fc, int tr, int tc, Role promotion = Role::Queen);
+
+    // Would moving the piece on (fr,fc) to row 'tr' be a pawn promotion? (a pawn reaching the
+    // far row). Lets a UI ask the player which piece they want before sending the move.
+    bool isPromotionMove(int fr, int fc, int tr) const;
 
     // Is the king of 'victim' attacked by any piece of the other team?
     // Scans every enemy piece, so discovered checks are caught too.
@@ -72,6 +87,7 @@ public:
     std::vector<std::pair<int,int>> legalMoves(int r, int c);
 
     const Board& getBoard() const { return board; }    // read-only view, e.g. for drawing the position
+    const std::vector<Piece*>& getCaptured() const { return captured; }   // pieces taken so far, in order
     bool sideToMoveInCheck() const { return check; }
     GameState getState() const { return state; }
     bool isGameOver() const { return state == GameState::Checkmate || state == GameState::Stalemate; }

@@ -1,0 +1,1 @@
+cpp-httplib v0.18.3 (https://github.com/yhirose/cpp-httplib), MIT license. Single-header HTTP server library used by backend/src/main.cpp. SHA-256 of httplib.h: A0A0C13DC086663863DBE6730A19716F7D3744904B6205496E8301750814DBD5

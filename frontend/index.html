@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f0e9;
+    --surface: #ffffff;
+    --text: #1f1d1a;
+    --muted: #6a645b;
+    --line: #ddd6c8;
+    --accent: #2e6b4c;
+    --accent-text: #ffffff;
+    --danger: #b3261e;
+    --sq-light: #ecebd0;
+    --sq-dark: #769656;
+    --sq-light-label: #5e7a44;
+    --sq-dark-label: #ecebd0;
+    --hl-select: rgba(255, 214, 0, 0.55);
+    --hl-last: rgba(255, 235, 59, 0.38);
+    --hl-check: rgba(214, 40, 40, 0.75);
+    --dot: rgba(20, 30, 20, 0.28);
+    --white-piece: #fbfbf8;
+    --black-piece: #1c1b19;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #191816;
+      --surface: #25231f;
+      --text: #ece8df;
+      --muted: #a39d92;
+      --line: #3a372f;
+      --accent: #5aa57a;
+      --accent-text: #0f1a13;
+      --danger: #ff8a80;
+      --sq-light: #c9c8ad;
+      --sq-dark: #5d7a45;
+      --sq-light-label: #4a6236;
+      --sq-dark-label: #d4d3b8;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+
+  .page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 1.35rem; margin: 0; font-weight: 650; letter-spacing: 0.01em; }
+
+  .layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  /* ---------- board ---------- */
+  .board-wrap { flex: 0 0 auto; }
+  .board {
+    --size: min(calc(100vw - 32px), 78vh, 620px);
+    width: var(--size);
+    height: var(--size);
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    border: 3px solid var(--surface);
+    border-radius: 6px;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+    user-select: none;
+  }
+  .sq {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    font: inherit;
+    font-size: calc(var(--size) / 8 * 0.78);
+    line-height: 1;
+    cursor: default;
+    background: var(--sq-light);
+    color: inherit;
+  }
+  .sq.dark { background: var(--sq-dark); }
+  .sq.clickable { cursor: pointer; }
+  .sq:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 2; }
+
+  .sq.last::before,
+  .sq.sel::before,
+  .sq.check::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .sq.last::before  { background: var(--hl-last); }
+  .sq.sel::before   { background: var(--hl-select); }
+  .sq.check::before { background: radial-gradient(circle, var(--hl-check) 0%, rgba(214, 40, 40, 0.25) 60%, transparent 75%); }
+
+  .piece { position: relative; z-index: 1; pointer-events: none; }
+  .piece.White {
+    color: var(--white-piece);
+    text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000, 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+  .piece.Black {
+    color: var(--black-piece);
+    text-shadow: 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(255, 255, 255, 0.25);
+  }
+
+  .sq.target::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    width: 30%;
+    height: 30%;
+    border-radius: 50%;
+    background: var(--dot);
+    pointer-events: none;
+  }
+  .sq.target.capture::after {
+    width: 88%;
+    height: 88%;
+    background: transparent;
+    border: calc(var(--size) / 8 * 0.09) solid var(--dot);
+  }
+
+  .lbl {
+    position: absolute;
+    z-index: 1;
+    font-size: calc(var(--size) / 8 * 0.17);
+    font-weight: 650;
+    line-height: 1;
+    pointer-events: none;
+    color: var(--sq-dark-label);
+  }
+  .sq.dark .lbl { color: var(--sq-dark-label); }
+  .sq:not(.dark) .lbl { color: var(--sq-light-label); }
+  .lbl.rank { top: 4%; left: 6%; }
+  .lbl.file { bottom: 4%; right: 6%; }
+
+  /* ---------- side panel ---------- */
+  .panel {
+    flex: 1 1 260px;
+    min-width: 240px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .status { display: flex; align-items: center; gap: 10px; }
+  .turn-dot {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--text);
+  }
+  .turn-dot.White { background: #fff; }
+  .turn-dot.Black { background: #111; }
+  .turn-dot.none { background: transparent; border-style: dashed; }
+  #statusText { font-size: 1.1rem; font-weight: 600; }
+  #statusText.alert { color: var(--danger); }
+  #statusSub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+  .cap-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; }
+  .cap-row { min-height: 1.9rem; font-size: 1.5rem; line-height: 1.2; display: flex; flex-wrap: wrap; }
+  .cap-row .empty { font-size: 0.9rem; color: var(--muted); }
+  .cap-row .piece.White { text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000; }
+  .cap-row + .cap-title { margin-top: 12px; }
+
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.btn {
+    font: inherit;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--accent); }
+  button.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  #banner {
+    display: none;
+    background: var(--danger);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+  }
+  #banner.show { display: block; }
+
+  /* ---------- dialogs ---------- */
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    padding: 18px 20px;
+    max-width: 92vw;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+  dialog h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  .promo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .promo-grid button {
+    font: inherit;
+    cursor: pointer;
+    background: var(--sq-light);
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 8px 4px 6px;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .promo-grid button:hover, .promo-grid button:focus-visible { border-color: var(--accent); outline: none; }
+  .promo-grid .glyph { font-size: 2.6rem; line-height: 1.1; }
+  .promo-grid .glyph.White { color: var(--white-piece); text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000; }
+  .promo-grid .glyph.Black { color: var(--black-piece); }
+  .promo-grid .name { font-size: 0.78rem; color: #333; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 640px) {
+    .board { --size: calc(100vw - 32px); }
+    .panel { max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Chess</h1>
+  </header>
+
+  <div id="banner" role="alert"></div>
+
+  <div class="layout">
+    <div class="board-wrap">
+      <div id="board" class="board" role="group" aria-label="Chess board"></div>
+    </div>
+
+    <aside class="panel">
+      <div class="card" aria-live="polite">
+        <div class="status">
+          <span id="turnDot" class="turn-dot none"></span>
+          <span id="statusText">Loading…</span>
+        </div>
+        <div id="statusSub"></div>
+      </div>
+
+      <div class="card">
+        <div class="cap-title">Captured by White</div>
+        <div id="capByWhite" class="cap-row"></div>
+        <div class="cap-title">Captured by Black</div>
+        <div id="capByBlack" class="cap-row"></div>
+      </div>
+
+      <div class="buttons">
+        <button id="newBtn" class="btn primary" type="button">New game</button>
+        <button id="flipBtn" class="btn" type="button">Flip board</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Pawn promotion: which piece should the pawn become? -->
+<dialog id="promoDlg" aria-labelledby="promoTitle">
+  <h2 id="promoTitle">Promote pawn to…</h2>
+  <div class="promo-grid" id="promoGrid"></div>
+  <div class="dlg-actions"><button class="btn" id="promoCancel" type="button">Cancel</button></div>
+</dialog>
+
+<!-- Starting a new game while one is in progress -->
+<dialog id="confirmDlg" aria-labelledby="confirmTitle">
+  <h2 id="confirmTitle">Start a new game?</h2>
+  <div>The current game will be lost.</div>
+  <div class="dlg-actions">
+    <button class="btn" id="confirmNo" type="button">Keep playing</button>
+    <button class="btn primary" id="confirmYes" type="button">New game</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+// Engine coordinates: row 0 = White's back rank (rank 1), col 0 = file a.
+const GLYPH = { King: "♚", Queen: "♛", Rook: "♜", Bishop: "♝", Knight: "♞", Pawn: "♟" };
+const TEXT_STYLE = "︎";           // ask for the text (not emoji) form of the glyph
+const FILES = "abcdefgh";
+const PROMO_CHOICES = ["Queen", "Rook", "Bishop", "Knight"];
+
+let S = null;                // latest game state from the server
+let selected = null;         // [row, col] of the selected piece
+let targets = [];            // legal destinations of the selected piece: [[row, col], ...]
+let flipped = false;         // false: White at the bottom
+let busy = false;            // a request is in flight
+
+const $ = (id) => document.getElementById(id);
+const sqName = (r, c) => FILES[c] + (r + 1);
+
+/* ---------------- server calls ---------------- */
+
+async function call(path, method) {
+  const res = await fetch(path, { method: method || "GET" });
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* not JSON */ }
+  if (data === null) throw new Error("HTTP " + res.status);
+  return data;
+}
+
+function showBanner(msg) {
+  const b = $("banner");
+  b.textContent = msg;
+  b.classList.toggle("show", !!msg);
+}
+
+async function loadState() {
+  try {
+    S = await call("/api/state");
+    showBanner("");
+  } catch (e) {
+    showBanner("Can't reach the chess server. Is it running? (Click anywhere to retry.)");
+  }
+}
+
+/* ---------------- rendering ---------------- */
+
+function pieceSpan(p, cls) {
+  const s = document.createElement("span");
+  s.className = "piece " + p.team + (cls ? " " + cls : "");
+  s.textContent = GLYPH[p.role] + TEXT_STYLE;
+  return s;
+}
+
+function render() {
+  if (!S) return;
+
+  // locate the king of the side to move, to mark it when in check
+  let checkSq = null;
+  if (S.inCheck) {
+    for (let r = 0; r < 8; r++)
+      for (let c = 0; c < 8; c++) {
+        const p = S.board[r][c];
+        if (p && p.role === "King" && p.team === S.turn) checkSq = [r, c];
+      }
+  }
+
+  const boardEl = $("board");
+  boardEl.textContent = "";
+
+  for (let dr = 0; dr < 8; dr++) {
+    for (let dc = 0; dc < 8; dc++) {
+      const r = flipped ? dr : 7 - dr;       // screen row dr (top = 0) -> engine row
+      const c = flipped ? 7 - dc : dc;
+      const p = S.board[r][c];
+      const isTarget = targets.some((m) => m[0] === r && m[1] === c);
+      const isSel = selected && selected[0] === r && selected[1] === c;
+      const isLast = S.lastMove && ((S.lastMove[0] === r && S.lastMove[1] === c) || (S.lastMove[2] === r && S.lastMove[3] === c));
+      const isCheck = checkSq && checkSq[0] === r && checkSq[1] === c;
+      const canPick = !S.gameOver && p && p.team === S.turn;
+
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sq" + ((r + c) % 2 === 0 ? " dark" : "") + (isSel ? " sel" : "") + (isLast ? " last" : "") +
+                    (isCheck ? " check" : "") + (isTarget ? " target" + (p ? " capture" : "") : "") +
+                    ((isTarget || canPick) ? " clickable" : "");
+      let label = sqName(r, c) + ", " + (p ? p.team + " " + p.role : "empty");
+      if (isTarget) label += ", legal move";
+      if (isSel) label += ", selected";
+      b.setAttribute("aria-label", label);
+      b.dataset.r = r;
+      b.dataset.c = c;
+
+      if (dc === 0) { const l = document.createElement("span"); l.className = "lbl rank"; l.textContent = r + 1; b.appendChild(l); }
+      if (dr === 7) { const l = document.createElement("span"); l.className = "lbl file"; l.textContent = FILES[c]; b.appendChild(l); }
+      if (p) b.appendChild(pieceSpan(p));
+
+      b.addEventListener("click", () => onSquare(r, c));
+      boardEl.appendChild(b);
+    }
+  }
+
+  renderStatus();
+  renderCaptured();
+}
+
+function renderStatus() {
+  const dot = $("turnDot"), text = $("statusText"), sub = $("statusSub");
+  text.classList.remove("alert");
+  dot.className = "turn-dot";
+
+  if (S.state === "Checkmate") {
+    dot.classList.add(S.winner);
+    text.textContent = "Checkmate — " + S.winner + " wins";
+    text.classList.add("alert");
+    sub.textContent = S.turn + " has no legal move and is in check.";
+  } else if (S.state === "Stalemate") {
+    dot.classList.add("none");
+    text.textContent = "Stalemate — draw";
+    sub.textContent = S.turn + " has no legal move but is not in check.";
+  } else if (S.state === "Check") {
+    dot.classList.add(S.turn);
+    text.textContent = S.turn + " is in check";
+    text.classList.add("alert");
+    sub.textContent = S.turn + " must get out of check.";
+  } else {
+    dot.classList.add(S.turn);
+    text.textContent = S.turn + " to move";
+    sub.textContent = selected ? "Pick a highlighted square, or select another piece." : "Select a piece to see its moves.";
+  }
+}
+
+function renderCaptured() {
+  const fill = (el, team) => {
+    el.textContent = "";
+    const list = S.captured.filter((p) => p.team === team);
+    if (list.length === 0) {
+      const e = document.createElement("span");
+      e.className = "empty";
+      e.textContent = "none";
+      el.appendChild(e);
+      return;
+    }
+    list.forEach((p) => el.appendChild(pieceSpan(p)));
+  };
+  fill($("capByWhite"), "Black");   // White captures Black pieces
+  fill($("capByBlack"), "White");
+}
+
+/* ---------------- interaction ---------------- */
+
+async function onSquare(r, c) {
+  if (busy) return;
+  if (!S) { await loadState(); render(); return; }
+  if (S.gameOver) return;
+
+  // 1. a highlighted destination: play the move
+  if (selected && targets.some((m) => m[0] === r && m[1] === c)) {
+    await attemptMove(selected, [r, c]);
+    return;
+  }
+
+  // 2. one of our own pieces: select it (or unselect it if it is already selected)
+  const p = S.board[r][c];
+  if (p && p.team === S.turn && !(selected && selected[0] === r && selected[1] === c)) {
+    busy = true;
+    try {
+      const res = await call("/api/moves?row=" + r + "&col=" + c);
+      selected = [r, c];
+      targets = res.moves || [];
+      showBanner("");
+    } catch (e) {
+      showBanner("Can't reach the chess server.");
+    }
+    busy = false;
+  } else {
+    selected = null;
+    targets = [];
+  }
+  render();
+}
+
+async function attemptMove(from, to) {
+  const piece = S.board[from[0]][from[1]];
+  let promotion = null;
+
+  // a pawn reaching the far row needs a choice of piece
+  if (piece && piece.role === "Pawn" && to[0] === (piece.team === "White" ? 7 : 0)) {
+    promotion = await askPromotion(piece.team);
+    if (promotion === null) return;          // cancelled: keep the selection
+  }
+
+  busy = true;
+  try {
+    const q = "fr=" + from[0] + "&fc=" + from[1] + "&tr=" + to[0] + "&tc=" + to[1] + (promotion ? "&promotion=" + promotion : "");
+    const res = await call("/api/move?" + q, "POST");
+    if (res.state) S = res.state;
+    showBanner(res.ok ? "" : "That move isn't allowed.");
+    selected = null;
+    targets = [];
+  } catch (e) {
+    showBanner("Can't reach the chess server.");
+  }
+  busy = false;
+  render();
+}
+
+function askPromotion(team) {
+  return new Promise((resolve) => {
+    const dlg = $("promoDlg"), grid = $("promoGrid");
+    grid.textContent = "";
+    let answer = null;
+
+    PROMO_CHOICES.forEach((role) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-label", role);
+      const g = document.createElement("span");
+      g.className = "glyph " + team;
+      g.textContent = GLYPH[role] + TEXT_STYLE;
+      const n = document.createElement("span");
+      n.className = "name";
+      n.textContent = role;
+      b.appendChild(g);
+      b.appendChild(n);
+      b.addEventListener("click", () => { answer = role; dlg.close(); });
+      grid.appendChild(b);
+    });
+
+    $("promoCancel").onclick = () => dlg.close();
+    dlg.onclose = () => resolve(answer);     // fires for Escape, Cancel and a choice alike
+    dlg.showModal();
+  });
+}
+
+async function newGame() {
+  busy = true;
+  try {
+    S = await call("/api/new", "POST");
+    selected = null;
+    targets = [];
+    showBanner("");
+  } catch (e) {
+    showBanner("Can't reach the chess server.");
+  }
+  busy = false;
+  render();
+}
+
+function gameInProgress() {
+  return S && S.lastMove && !S.gameOver;
+}
+
+$("newBtn").addEventListener("click", () => {
+  if (!gameInProgress()) { newGame(); return; }
+  const dlg = $("confirmDlg");
+  $("confirmYes").onclick = () => { dlg.close(); newGame(); };
+  $("confirmNo").onclick = () => dlg.close();
+  dlg.showModal();
+});
+
+$("flipBtn").addEventListener("click", () => { flipped = !flipped; render(); });
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && selected && !document.querySelector("dialog[open]")) {
+    selected = null;
+    targets = [];
+    render();
+  }
+});
+
+loadState().then(render);
+</script>
+</body>
+</html>
