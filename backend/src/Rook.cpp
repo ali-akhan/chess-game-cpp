@@ -6,27 +6,23 @@
 
 bool Rook::valid_move(int p , int q , Board& b) const{
     bool status = false;
-    
-    // MAIN IF Statement (CHECK FOR EMPTY BOX)
-    if ((*b.board[p][q]).getTeam()==this->getTeam()){
-        return status;                                  // Return false if Same 
-                                                        // Team Piece on the block (p,q) 
-    }                                                   
-    else{                               
-                                                        // Else Check Path Clearance and Bounds
-        if ((p<8 && q<8) && ((p>=0) && (q>=0))){
-              // Forward Motion        // Upward Motion
-        if (((p==row) && (q!=col)) ^ ((p!=row) && (q==col))){
-
-            status= true;
-        }
-    
+    if ((p<8 && q<8) && ((p>=0) && (q>=0))){
+        // MAIN IF Statement (CHECK FOR EMPTY BOX)
+        if (b.board[p][q] != nullptr){
+                if ((*b.board[p][q]).getTeam()==this->getTeam()){
+                    return status;                                  // Return false if Same 
+                                                                    // Team Piece on the block (p,q) 
+                    }
+            }
+        if(((p==row) && (q!=col)) ^ ((p!=row) && (q==col))){                                                                                        // Else Check Move is Valid as per piece
+            // Forward Motion        // Upward Motion
+                status= true;
+            }                                                  
     }
     return status;
 
-    }
-    
 }
+
 
 void Rook::movePiece( int p , int q , Board& b){
     if ((valid_move(p,q,b)) && (pathClear(p,q,b))){

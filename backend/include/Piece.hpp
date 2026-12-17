@@ -5,6 +5,7 @@
 
 
 class Piece {
+    friend class Game;     // Game needs to undo a move (reset row/col) when it exposes the own king
 private:
     const Team team;
     
