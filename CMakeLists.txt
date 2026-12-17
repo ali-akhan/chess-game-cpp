@@ -6,6 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(chess
     backend/src/main.cpp
+    backend/src/Board.cpp
+    backend/src/Game.cpp
     backend/src/Rook.cpp
     backend/src/Knight.cpp
     backend/src/Bishop.cpp

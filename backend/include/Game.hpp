@@ -1,17 +1,53 @@
 #pragma once
 #include <vector>
+#include <utility>
 #include "Types.hpp"
 #include "Board.hpp"
 #include "Piece.hpp"
+
+// Where the game stands for the side that is about to move.
+enum class GameState {
+    Playing,      // normal position
+    Check,        // side to move is in check but has at least one legal move
+    Checkmate,    // side to move is in check and has NO legal move  -> the other side wins
+    Stalemate     // side to move is NOT in check and has NO legal move -> draw
+};
 
 class Game {
 private:
     Board board;
     Team turn;                       // side whose move it is
     bool check;                      // true if the side to move is currently in check
+    GameState state;                 // Playing / Check / Checkmate / Stalemate for the side to move
     std::vector<Piece*> captured;    // pieces taken off the board (Game owns them)
 
     bool findKing(Team t, int& r, int& c) const;
+
+    // ---- STEP 1: the shared "play it, test our own king, undo if needed" routine ----
+
+    // Plays (fr,fc)->(tr,tc) on the real board and keeps it ONLY if it is legal, i.e.
+    //   - the piece's own rules allow it (movePiece did not return nullptr), and
+    //   - the mover's own king is not attacked afterwards.
+    // On success the move STAYS on the board and 'victim' holds the piece that was captured
+    // (nullptr if none). On failure the board is exactly as before and false is returned.
+    // It does NOT look at whose turn it is - callers decide that.
+    bool playIfLegal(int fr, int fc, int tr, int tc, Piece*& victim);
+
+    // Reverses a move that playIfLegal() left on the board: puts the mover back on (fr,fc)
+    // and the captured piece (or nullptr) back on (tr,tc).
+    void undoMove(int fr, int fc, int tr, int tc, Piece* victim);
+
+    // "Would this move be legal?" - plays it with playIfLegal() and always undoes it, so
+    // the board is untouched afterwards.
+    bool isLegalMove(int fr, int fc, int tr, int tc);
+
+    // ---- STEP 2 / 3 helpers ----
+
+    // Does 't' have at least one legal move? (tries every piece against all 64 squares)
+    bool hasLegalMove(Team t);
+
+    // Recomputes 'check' and 'state' for the side to move (called after every real move).
+    void updateState();
 
 public:
     Game();
@@ -21,14 +57,23 @@ public:
 
     // Tries to move the piece on (fr,fc) to (tr,tc) for the side whose turn it is.
     // Returns false (and changes nothing) if the move is illegal, including a move
-    // that leaves the mover's own king in check (it is played, tested, then undone).
-    // After a successful move, the turn passes and check is re-evaluated.
+    // that leaves the mover's own king in check, or if the game is already over.
+    // After a successful move the turn passes and the game state is re-evaluated
+    // (check / checkmate / stalemate).
     bool makeMove(int fr, int fc, int tr, int tc);
 
     // Is the king of 'victim' attacked by any piece of the other team?
     // Scans every enemy piece, so discovered checks are caught too.
     bool isInCheck(Team victim);
 
+    // STEP 4: every square the piece on (r,c) can legally move to, as (row, col) pairs.
+    // Empty if there is no piece there, it is not that side's turn, or the game is over.
+    // Meant for highlighting moves in the UI; does not change the board.
+    std::vector<std::pair<int,int>> legalMoves(int r, int c);
+
+    const Board& getBoard() const { return board; }    // read-only view, e.g. for drawing the position
     bool sideToMoveInCheck() const { return check; }
+    GameState getState() const { return state; }
+    bool isGameOver() const { return state == GameState::Checkmate || state == GameState::Stalemate; }
     Team getTurn() const { return turn; }
 };
