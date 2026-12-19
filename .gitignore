@@ -1,0 +1,13 @@
+# Build output (made by CMake / the compiler, different on every computer)
+build/
+build-*/
+out/
+*.exe
+*.obj
+*.o
+*.pdb
+
+# Editor settings
+.vs/
+.vscode/
+.idea/
