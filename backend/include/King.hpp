@@ -4,7 +4,6 @@
 
 
 class King : public Piece {
-    int move_count = 0;                 // per king (was static, shared by both kings)
 public:
     King(Team t, int r, int c) : Piece(t, r, c) {}
 

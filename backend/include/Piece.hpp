@@ -12,6 +12,7 @@ private:
 protected:
     int row;
     int col;
+    int moveCount = 0;     // real moves only: Game raises it when a move is committed, never for trial moves
 
 public:
 
@@ -29,4 +30,5 @@ public:
     Team getTeam() const { return team; }
     int getRow() const { return row;}
     int getColumn() const { return col; }
+    bool hasMoved() const { return moveCount > 0; }     // castling needs a king and rook that never moved
 };

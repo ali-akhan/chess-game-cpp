@@ -21,21 +21,48 @@ private:
     GameState state;                 // Playing / Check / Checkmate / Stalemate for the side to move
     std::vector<Piece*> captured;    // pieces taken off the board (Game owns them)
 
+    // En passant: the square a pawn jumped over with a double step on the PREVIOUS move,
+    // or (-1,-1) if the previous move was anything else.
+    int enPassantRow;
+    int enPassantCol;
+
+    // Everything needed to take one move back again.
+    struct PlayedMove {
+        Piece* mover = nullptr;
+        int fromRow = 0, fromCol = 0;
+        Piece* victim = nullptr;     // captured piece (nullptr if none)
+        Piece* rook = nullptr;       // castling only: the rook that moved too
+        int rookFromCol = 0;         // castling only: the column that rook came from
+    };
+
     bool findKing(Team t, int& r, int& c) const;
+
+    // Moves 'p' to (r,c) on the board without checking any rule. The target must be empty.
+    void relocate(Piece* p, int r, int c);
+
+    // ---- SPECIAL MOVES: they depend on what happened earlier in the game, so Game (not the
+    //      piece, which only sees the board) decides whether they are allowed ----
+
+    // Is king (fr,fc)->(tr,tc) an allowed castling move? Neither king nor rook has moved, the
+    // squares between them are empty, and the king is not in check and does not pass through an
+    // attacked square. (playIfLegal tests the square it lands on.)
+    bool isCastling(int fr, int fc, int tr, int tc);
+
+    // Is pawn (fr,fc)->(tr,tc) an en passant capture?
+    bool isEnPassant(int fr, int fc, int tr, int tc) const;
 
     // ---- STEP 1: the shared "play it, test our own king, undo if needed" routine ----
 
     // Plays (fr,fc)->(tr,tc) on the real board and keeps it ONLY if it is legal, i.e.
-    //   - the piece's own rules allow it (movePiece did not return nullptr), and
+    //   - it is castling, en passant, or allowed by the piece's own rules, and
     //   - the mover's own king is not attacked afterwards.
-    // On success the move STAYS on the board and 'victim' holds the piece that was captured
-    // (nullptr if none). On failure the board is exactly as before and false is returned.
+    // On success the move STAYS on the board and 'move' describes it, including the captured
+    // piece. On failure the board is exactly as before and false is returned.
     // It does NOT look at whose turn it is - callers decide that.
-    bool playIfLegal(int fr, int fc, int tr, int tc, Piece*& victim);
+    bool playIfLegal(int fr, int fc, int tr, int tc, PlayedMove& move);
 
-    // Reverses a move that playIfLegal() left on the board: puts the mover back on (fr,fc)
-    // and the captured piece (or nullptr) back on (tr,tc).
-    void undoMove(int fr, int fc, int tr, int tc, Piece* victim);
+    // Reverses a move that playIfLegal() left on the board.
+    void undoMove(const PlayedMove& move);
 
     // "Would this move be legal?" - plays it with playIfLegal() and always undoes it, so
     // the board is untouched afterwards.

@@ -73,7 +73,6 @@ Piece* King::movePiece( int p , int q , Board& b){
         b.board[p][q]=this;
         this->row=p;
         this->col=q;
-        move_count++;
         result = this;
     }
     return result;
