@@ -9,7 +9,6 @@ public:
 
     //valid_move function override
     bool valid_move(int p, int q , Board& b) const override;
-    Piece* movePiece( int p , int q , Board& b) override;
     bool pathClear(int p , int q , Board& b) const override;
     //Destructor Override
     ~Rook () override;

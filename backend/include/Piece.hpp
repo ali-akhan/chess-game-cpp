@@ -14,6 +14,11 @@ protected:
     int col;
     int moveCount = 0;     // real moves only: Game raises it when a move is committed, never for trial moves
 
+    // Path checks shared by the sliding pieces (Rook, Bishop, Queen). True if (p,q) lies on that
+    // kind of line and every square in between is empty. The destination itself is NOT checked.
+    bool straightPathClear(int p, int q, Board& b) const;      // along a row or column
+    bool diagonalPathClear(int p, int q, Board& b) const;      // along a diagonal
+
 public:
 
     // Constructor for Piece
@@ -22,7 +27,11 @@ public:
     virtual ~Piece() {}
     virtual bool valid_move(int p, int q , Board& b) const = 0;
     virtual bool pathClear(int p , int q , Board& b) const = 0;
-    virtual Piece* movePiece(int p , int q , Board& b) = 0;   // moved piece, or nullptr if the move failed
+
+    // Moves the piece to (p,q) if its own valid_move and pathClear allow it. The same for every
+    // piece, so it is written once here; the two calls inside it are the polymorphic part.
+    // Returns the moved piece, or nullptr if the move failed.
+    Piece* movePiece(int p , int q , Board& b);
     
     // Getter Functions for Board Class 
 

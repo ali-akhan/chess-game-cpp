@@ -3,7 +3,6 @@
 #include "Knight.hpp"
 #include "Bishop.hpp"
 #include "Queen.hpp"
-#include "King.hpp"
 #include <cstdlib>
 
 Game::Game() : turn(Team::White), check(false), state(GameState::Playing),
@@ -61,7 +60,12 @@ bool Game::isCastling(int fr, int fc, int tr, int tc) {
         if (board.board[fr][c] != nullptr) return false;
 
     if (isInCheck(king->getTeam())) return false;              // cannot castle out of check
-    return !static_cast<King*>(king)->inCheck(fr, fc + dir, board);   // ...or through an attacked square
+
+    // ...or through an attacked square: stand the king there for a moment and look again.
+    relocate(king, fr, fc + dir);
+    bool attacked = isInCheck(king->getTeam());
+    relocate(king, fr, fc);
+    return !attacked;
 }
 
 bool Game::isEnPassant(int fr, int fc, int tr, int tc) const {
@@ -121,7 +125,7 @@ bool Game::playIfLegal(int fr, int fc, int tr, int tc, PlayedMove& move) {
         move.victim = board.board[tr][tc];
 
         // The piece applies its own movement rules. nullptr means it refused (bad shape,
-        // blocked path, own piece on the target, king stepping onto an attacked square...).
+        // blocked path, own piece on the target...).
         if (mover->movePiece(tr, tc, board) == nullptr) return false;
     }
 

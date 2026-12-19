@@ -8,6 +8,7 @@ add_executable(chess
     backend/src/main.cpp
     backend/src/Board.cpp
     backend/src/Game.cpp
+    backend/src/Piece.cpp
     backend/src/Rook.cpp
     backend/src/Knight.cpp
     backend/src/Bishop.cpp

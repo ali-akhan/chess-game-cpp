@@ -36,24 +36,6 @@ bool Pawn::valid_move(int p , int q , Board& b) const{
 }
 
 
-//-------------->   MovePiece   <--------------//
-
-// Returns the moved piece, or nullptr if the move isn't valid or the path isn't clear
-Piece* Pawn::movePiece( int p , int q , Board& b){
-    Piece* result = nullptr;
-    if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
-        int i = this->row;
-        int j = this->col;
-        b.board[i][j]=nullptr;
-        b.board[p][q]=this;
-        this->row=p;
-        this->col=q;
-        result = this;
-    }
-    return result;
-}
-
-
 //-------------->   Path Clearance  <--------------//
 
 bool Pawn::pathClear(int p , int q , Board& b) const {

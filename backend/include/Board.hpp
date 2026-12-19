@@ -7,6 +7,7 @@ private:
     Piece* board[8][8];
 
 public:
+    friend class Piece;
     friend class Rook;
     friend class Bishop;
     friend class Queen;

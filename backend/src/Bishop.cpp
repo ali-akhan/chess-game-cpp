@@ -26,57 +26,12 @@ bool Bishop::valid_move(int p , int q , Board& b) const{
 }
 
 
-//-------------->   MovePiece   <--------------//
-
-// Returns the moved piece, or nullptr if the move isn't valid or the path isn't clear
-Piece* Bishop::movePiece( int p , int q , Board& b){
-    Piece* result = nullptr;
-    if ((valid_move(p,q,b)) && (pathClear(p,q,b))){
-        int i = this->row;
-        int j = this->col;
-        b.board[i][j]=nullptr;
-        b.board[p][q]=this;
-        this->row=p;
-        this->col=q;
-        result = this;
-    }
-    return result;
-}
-
-
 //-------------->   Path Clearance  <--------------//
 
+// A bishop only slides along diagonals.
 bool Bishop::pathClear(int p , int q , Board& b) const {
-
-    bool status = false;
-    if (!((p<8 && q<8) && ((p>=0) && (q>=0)))) return status;    // Out of Bounds
-    // Bishop path clearance (destination p,q is NOT checked here)
-
-            int i = this->row;
-            int j = this->col;
-
-            if (p > i && q > j && (p-i) == (q-j)) {                  // Down-Right
-                for (int k = 1; k < p - i; k++)
-                    if (b.board[i+k][j+k] != nullptr) return status;
-                status = true;
-            }
-            else if (p > i && q < j && (p-i) == (j-q)) {             // Down-Left
-                for (int k = 1; k < p - i; k++)
-                    if (b.board[i+k][j-k] != nullptr) return status;
-                status = true;
-            }
-            else if (p < i && q > j && (i-p) == (q-j)) {             // Up-Right
-                for (int k = 1; k < i - p; k++)
-                    if (b.board[i-k][j+k] != nullptr) return status;
-                status = true;
-            }
-            else if (p < i && q < j && (i-p) == (j-q)) {             // Up-Left
-                for (int k = 1; k < i - p; k++)
-                    if (b.board[i-k][j-k] != nullptr) return status;
-                status = true;
-            }
-        return status;
-    }
+    return diagonalPathClear(p, q, b);
+}
 
 //-------------->   Role Getter  <--------------//
 
